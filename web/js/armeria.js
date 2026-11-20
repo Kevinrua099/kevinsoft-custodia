@@ -6,6 +6,10 @@ document.addEventListener('DOMContentLoaded', function() {
     document.getElementById('nombreUsuarioTop').innerText = '👤 ' + nombreUsuario;
 
     cargarArmeria();
+    document.getElementById('movDestino').addEventListener('change', function() {
+        document.getElementById('movPersonalWrap').style.display = this.value === 'Personal' ? 'block' : 'none';
+    });
+    document.getElementById('btnMoverArma').addEventListener('click', moverArma);
 
     const formArmeria = document.getElementById('formArmeria');
     if(formArmeria) {
@@ -66,6 +70,30 @@ function cargarArmeria() {
             dataArmas = data.data; // Guardamos en memoria local
             const tbody = document.getElementById('tablaArmeria');
             tbody.innerHTML = '';
+            const movArma = document.getElementById('movArma');
+            movArma.innerHTML = '<option value="">Seleccione arma...</option>';
+            data.data.filter(arma => arma.estado !== 'Inactiva').forEach(arma => {
+                movArma.insertAdjacentHTML('beforeend', `<option value="${arma.id_arma}">${arma.serie} - ${arma.tipo_arma} (${arma.estado}${arma.responsable_actual ? ' / ' + arma.responsable_actual : ''})</option>`);
+            });
+            const movUsuario = document.getElementById('movUsuario');
+            movUsuario.innerHTML = '<option value="">Seleccione custodio...</option>';
+            (data.usuarios || []).forEach(usuario => {
+                movUsuario.insertAdjacentHTML('beforeend', `<option value="${usuario.id_usuario}">${usuario.nombres_completos} - ${usuario.rol}</option>`);
+            });
+            const pendientes = document.getElementById('tablaPendientesArmas');
+            pendientes.innerHTML = '';
+            (data.pendientes || []).forEach(item => {
+                pendientes.insertAdjacentHTML('beforeend', `<tr>
+                    <td>${item.serie} - ${item.tipo_arma}</td>
+                    <td>${item.tipo_movimiento}</td>
+                    <td>${item.destino === 'Personal' ? (item.nombre_destino || 'Personal') : item.destino}</td>
+                    <td>${item.solicitado_por || 'Sistema'}</td>
+                    <td>
+                        <button class="btn btn-sm btn-success" onclick="resolverMovimientoArma(${item.id_movimiento}, ${item.id_arma}, 'aprobar')">Aprobar</button>
+                        <button class="btn btn-sm btn-outline-danger" onclick="resolverMovimientoArma(${item.id_movimiento}, ${item.id_arma}, 'rechazar')">Rechazar</button>
+                    </td>
+                </tr>`);
+            });
             
             data.data.forEach(arma => {
                 let claseEstado = '';
@@ -92,6 +120,62 @@ function cargarArmeria() {
             });
         }
     });
+}
+
+async function moverArma() {
+    const idArma = document.getElementById('movArma').value;
+    const destino = document.getElementById('movDestino').value;
+    const idUsuario = document.getElementById('movUsuario').value;
+    const mensaje = document.getElementById('mensajeMovimiento');
+    if (!idArma) {
+        mensaje.textContent = 'Seleccione un arma.';
+        return;
+    }
+    if (destino === 'Personal' && !idUsuario) {
+        mensaje.textContent = 'Seleccione el custodio destino.';
+        return;
+    }
+    try {
+        const respuesta = await fetch('../api/armeria.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                accion: 'mover',
+                id_arma: idArma,
+                destino,
+                id_usuario_destino: idUsuario,
+                observaciones: document.getElementById('movObservaciones').value,
+                solicitante: localStorage.getItem('usuarioLogueado') || 'Consola'
+            })
+        });
+        const data = await respuesta.json();
+        mensaje.textContent = data.mensaje || '';
+        if (data.status === 'success') cargarArmeria();
+    } catch (error) {
+        mensaje.textContent = 'No se pudo registrar el movimiento.';
+    }
+}
+
+async function resolverMovimientoArma(idMovimiento, idArma, accion) {
+    const observaciones = accion === 'rechazar' ? prompt('Motivo del rechazo:') || '' : '';
+    try {
+        const respuesta = await fetch('../api/armeria.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                accion,
+                id_movimiento: idMovimiento,
+                id_arma: idArma,
+                observaciones,
+                solicitante: localStorage.getItem('usuarioLogueado') || 'Consola'
+            })
+        });
+        const data = await respuesta.json();
+        alert(data.mensaje || '');
+        if (data.status === 'success') cargarArmeria();
+    } catch (error) {
+        alert('No se pudo resolver el movimiento.');
+    }
 }
 
 function editarArma(id) {

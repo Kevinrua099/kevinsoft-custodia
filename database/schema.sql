@@ -23,7 +23,28 @@ CREATE TABLE armamento (
   tipo_arma varchar(50) NOT NULL,
   marca varchar(50) NOT NULL,
   calibre varchar(20) NOT NULL,
-  estado enum('En Armería','Entregada','Mantenimiento','Robada','Inactiva') DEFAULT 'En Armería'
+  estado enum('En Armería','Entregada','Mantenimiento','Robada','Inactiva') DEFAULT 'En Armería',
+  id_usuario_actual int DEFAULT NULL,
+  fecha_asignacion datetime DEFAULT NULL,
+  FOREIGN KEY (id_usuario_actual) REFERENCES usuarios (id_usuario)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE movimiento_armamento (
+  id_movimiento int NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  id_arma int NOT NULL,
+  id_usuario_origen int DEFAULT NULL,
+  id_usuario_destino int DEFAULT NULL,
+  tipo_movimiento enum('Asignación','Devolución','Traslado','Mantenimiento') NOT NULL,
+  destino enum('Personal','Consola','Mantenimiento') NOT NULL,
+  estado enum('Pendiente','Aprobado','Rechazado','Completado') NOT NULL DEFAULT 'Pendiente',
+  observaciones text,
+  solicitado_por varchar(100) DEFAULT NULL,
+  aprobado_por varchar(100) DEFAULT NULL,
+  fecha_solicitud datetime DEFAULT CURRENT_TIMESTAMP,
+  fecha_resolucion datetime DEFAULT NULL,
+  FOREIGN KEY (id_arma) REFERENCES armamento (id_arma),
+  FOREIGN KEY (id_usuario_origen) REFERENCES usuarios (id_usuario),
+  FOREIGN KEY (id_usuario_destino) REFERENCES usuarios (id_usuario)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE salvoconductos_rutas (
@@ -113,7 +134,13 @@ CREATE TABLE inspeccion_vehiculos (
   observaciones_estado text,
   fecha_hora_recepcion datetime DEFAULT CURRENT_TIMESTAMP,
   usuario_nombre varchar(100) DEFAULT NULL,
-  tipo_inspeccion enum('Recepción','Entrega') NOT NULL DEFAULT 'Recepción',
+  tipo_inspeccion enum('Recepción','Entrega','Traslado') NOT NULL DEFAULT 'Recepción',
+  destino_tipo enum('Personal','Consola','Mantenimiento') DEFAULT NULL,
+  id_usuario_destino int DEFAULT NULL,
+  estado_movimiento enum('Completado','Pendiente','Aprobado','Rechazado') NOT NULL DEFAULT 'Completado',
+  aprobado_por varchar(100) DEFAULT NULL,
+  fecha_resolucion datetime DEFAULT NULL,
+  FOREIGN KEY (id_usuario_destino) REFERENCES usuarios (id_usuario),
   FOREIGN KEY (id_usuario) REFERENCES usuarios (id_usuario)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 

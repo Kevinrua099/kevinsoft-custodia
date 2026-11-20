@@ -91,6 +91,30 @@
                                     <button type="button" id="btnCancelar" class="btn btn-secondary w-50" style="display:none;" onclick="cancelarEdicion()">Cancelar</button>
                                 </div>
                             </form>
+                            <hr>
+                            <h6 class="fw-bold mt-3">Asignar / devolver arma</h6>
+                            <div class="mb-2">
+                                <label class="form-label text-muted small" for="movArma">Arma</label>
+                                <select id="movArma" class="form-select"></select>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label text-muted small" for="movDestino">Destino</label>
+                                <select id="movDestino" class="form-select">
+                                    <option value="Personal">Personal</option>
+                                    <option value="Consola">Consola / devolución</option>
+                                    <option value="Mantenimiento">Mantenimiento</option>
+                                </select>
+                            </div>
+                            <div class="mb-2" id="movPersonalWrap">
+                                <label class="form-label text-muted small" for="movUsuario">Custodio</label>
+                                <select id="movUsuario" class="form-select"></select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label text-muted small" for="movObservaciones">Observaciones</label>
+                                <input id="movObservaciones" class="form-control" maxlength="255">
+                            </div>
+                            <button type="button" id="btnMoverArma" class="btn btn-outline-primary w-100">Aplicar movimiento</button>
+                            <div id="mensajeMovimiento" class="small mt-2"></div>
                         </div>
                     </div>
 
@@ -113,6 +137,15 @@
                                     <tbody id="tablaArmeria">
                                         <!-- JS inyectará los datos aquí -->
                                     </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="card-panel p-4 mt-3">
+                            <h5 class="mb-3 fw-bold">Movimientos pendientes</h5>
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle">
+                                    <thead><tr><th>Arma</th><th>Tipo</th><th>Destino</th><th>Solicitante</th><th>Acción</th></tr></thead>
+                                    <tbody id="tablaPendientesArmas"></tbody>
                                 </table>
                             </div>
                         </div>

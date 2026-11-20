@@ -13,6 +13,9 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('buscarPatrulla').addEventListener('input', renderizarPatrullas);
     document.getElementById('formPatrulla').addEventListener('submit', guardarPatrulla);
     document.getElementById('cerrarDetalle').addEventListener('click', () => document.getElementById('detallePatrulla').close());
+    document.getElementById('tipoInspeccion').addEventListener('change', function() {
+        document.getElementById('destinoPatrullaWrap').style.display = this.value === 'Recepción' ? 'none' : 'block';
+    });
     cargarPatrullas();
 });
 
@@ -29,6 +32,26 @@ async function cargarPatrullas() {
             throw new Error(datos.mensaje || 'No se pudieron cargar las inspecciones.');
         }
         inspecciones = datos.data;
+        const pendientes = document.getElementById('tablaTrasladosPendientes');
+        pendientes.replaceChildren();
+        inspecciones.filter(item => item.tipo_inspeccion === 'Traslado' && item.estado_movimiento === 'Pendiente').forEach(item => {
+            const fila = document.createElement('tr');
+            fila.innerHTML = `
+                <td>${item.placa || 'Sin placa'}<br><small>${item.disco || ''}</small></td>
+                <td>${item.usuario_nombre || 'No indicado'}</td>
+                <td>${item.destino_tipo === 'Personal' ? 'Custodio ID ' + (item.id_usuario_destino || '') : (item.destino_tipo || 'No indicado')}</td>
+                <td>Pendiente</td>
+                <td>
+                    <button type="button" class="btn btn-sm btn-success" data-aprobar="${item.id_inspeccion}">Aprobar</button>
+                    <button type="button" class="btn btn-sm btn-outline-danger" data-rechazar="${item.id_inspeccion}">Rechazar</button>
+                </td>`;
+            fila.querySelector('[data-aprobar]').addEventListener('click', () => resolverTraslado(item.id_inspeccion, 'aprobar'));
+            fila.querySelector('[data-rechazar]').addEventListener('click', () => resolverTraslado(item.id_inspeccion, 'rechazar'));
+            pendientes.appendChild(fila);
+        });
+        if (!pendientes.children.length) {
+            pendientes.innerHTML = '<tr><td colspan="5" class="text-muted">No hay traslados pendientes.</td></tr>';
+        }
         document.getElementById('statInspecciones').textContent = inspecciones.length;
         document.getElementById('statVehiculos').textContent = new Set(inspecciones.map(item => (item.placa || '').trim().toUpperCase()).filter(Boolean)).size;
         document.getElementById('statNovedades').textContent = inspecciones.filter(item => (item.observaciones || '').trim()).length;
@@ -85,6 +108,21 @@ function renderizarPatrullas() {
         fila.append(vehiculo, fecha, responsable, estadoTd, acciones);
         tabla.appendChild(fila);
     });
+}
+
+async function resolverTraslado(idInspeccion, accion) {
+    const form = new FormData();
+    form.set('accion', accion);
+    form.set('id_inspeccion', String(idInspeccion));
+    form.set('aprobador', localStorage.getItem('usuarioLogueado') || 'Consola');
+    try {
+        const respuesta = await fetch('../api/patrullas.php', { method: 'POST', body: form });
+        const data = await respuesta.json();
+        alert(data.mensaje || '');
+        if (data.status === 'success') await cargarPatrullas();
+    } catch (error) {
+        alert('No se pudo resolver el traslado.');
+    }
 }
 
 function formatearFecha(fecha) {

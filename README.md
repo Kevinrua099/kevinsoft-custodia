@@ -17,6 +17,7 @@ Proyecto de presentación con una consola web, una API PHP/MySQL y una aplicaci�
 2. Crea la base de datos `sistema_custodia_db` e importa `database/schema.sql` **solo si es una base nueva y vacía**. Si ya tienes la base funcionando, conserva la existente.
 3. Abre `http://localhost/custodia/web/` (ajusta `custodia` al nombre configurado en Apache). No abras el archivo HTML directamente desde el explorador.
 4. El proyecto usa por defecto MySQL en `127.0.0.1:3306`, usuario `root` y contraseña vacía. Para otra configuración, consulta las variables de entorno más abajo.
+5. Si la base ya existe, ejecuta una sola vez `database/movimientos_migration.sql` para habilitar asignaciones y aprobaciones de armas y patrullas.
 
 La app Android usa por defecto la API publicada en `https://kevinsoft-custodia.onrender.com/api/`. Para conectar la app al servidor local, recompílala con una dirección accesible desde el dispositivo; `localhost` y `10.0.2.2` no apuntan al PC desde un teléfono físico. Consulta `CONEXION.md` para ver los comandos.
 

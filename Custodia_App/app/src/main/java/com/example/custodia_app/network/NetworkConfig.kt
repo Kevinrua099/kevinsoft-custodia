@@ -46,6 +46,9 @@ data class InspeccionPatrulla(
     @SerializedName("fecha_hora_recepcion") val fechaRecepcion: String? = null,
     @SerializedName("usuario_nombre") val usuarioNombre: String? = null,
     @SerializedName("tipo_inspeccion") val tipoInspeccion: String? = null,
+    @SerializedName("destino_tipo") val destinoTipo: String? = null,
+    @SerializedName("estado_movimiento") val estadoMovimiento: String? = null,
+    @SerializedName("aprobado_por") val aprobadoPor: String? = null,
     val fotos: List<FotoPatrulla>? = null
 )
 data class PatrullasResponse(
@@ -84,6 +87,8 @@ interface ApiService {
         @Part("usuario_nombre") usuario: RequestBody,
         @Part("usuario_id") usuarioId: RequestBody,
         @Part("tipo_inspeccion") tipo: RequestBody,
+        @Part("destino_tipo") destinoTipo: RequestBody,
+        @Part("destino_usuario_id") destinoUsuarioId: RequestBody,
         @Part("placa") placa: RequestBody,
         @Part("disco") disco: RequestBody,
         @Part("kilometraje") kilometraje: RequestBody,

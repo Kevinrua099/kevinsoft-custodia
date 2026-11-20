@@ -32,6 +32,8 @@ fun InspeccionScreen(navController: NavController) {
     var kilometraje by rememberSaveable { mutableStateOf("") }
     var observaciones by rememberSaveable { mutableStateOf("") }
     var tipo by rememberSaveable { mutableStateOf("Recepción") }
+    var destinoTipo by rememberSaveable { mutableStateOf("Consola") }
+    var destinoUsuarioId by rememberSaveable { mutableStateOf("") }
 
     var listaFotos by rememberSaveable { mutableStateOf(listOf<String>()) }
     val tomarFoto = rememberCameraCapture { uri -> listaFotos = listaFotos + uri }
@@ -50,8 +52,31 @@ fun InspeccionScreen(navController: NavController) {
             item {
                 Text("Registro de recepción o entrega", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("Recepción", "Entrega").forEach { opcion ->
+                    listOf("Recepción", "Entrega", "Traslado").forEach { opcion ->
                         FilterChip(selected = tipo == opcion, onClick = { tipo = opcion }, label = { Text(opcion) }, enabled = !isLoading)
+                    }
+                }
+                if (tipo != "Recepción") {
+                    Text("Destino", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("Consola", "Personal", "Mantenimiento").forEach { opcion ->
+                            FilterChip(
+                                selected = destinoTipo == opcion,
+                                onClick = { destinoTipo = opcion },
+                                label = { Text(opcion) },
+                                enabled = !isLoading
+                            )
+                        }
+                    }
+                    if (destinoTipo == "Personal") {
+                        OutlinedTextField(
+                            value = destinoUsuarioId,
+                            onValueChange = { if (it.length <= 10 && it.all(Char::isDigit)) destinoUsuarioId = it },
+                            label = { Text("ID del custodio destino *") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            enabled = !isLoading,
+                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                        )
                     }
                 }
                 Text("Ingresa los datos y adjunta fotos del estado de la patrulla.", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp, bottom = 20.dp))
@@ -93,12 +118,15 @@ fun InspeccionScreen(navController: NavController) {
                         if(usuarioId <= 0) { Toast.makeText(context, "Inicia sesión de nuevo para identificarte", Toast.LENGTH_LONG).show(); return@Button }
                         if(listaFotos.isEmpty()) { Toast.makeText(context, "Adjunta al menos una foto de la patrulla", Toast.LENGTH_LONG).show(); return@Button }
                         if(kilometraje.isNotEmpty() && kilometraje.toIntOrNull() == null) { Toast.makeText(context, "Indica un kilometraje válido", Toast.LENGTH_SHORT).show(); return@Button }
+                        if(tipo != "Recepción" && destinoTipo == "Personal" && destinoUsuarioId.isBlank()) { Toast.makeText(context, "Indica el ID del custodio destino", Toast.LENGTH_LONG).show(); return@Button }
                         isLoading = true
                         coroutineScope.launch {
                             try {
                                 val userBody = nombre.toRequestBody("text/plain".toMediaTypeOrNull())
                                 val usuarioIdBody = usuarioId.toString().toRequestBody("text/plain".toMediaTypeOrNull())
                                 val tipoBody = tipo.toRequestBody("text/plain; charset=utf-8".toMediaTypeOrNull())
+                                val destinoTipoBody = (if (tipo == "Recepción") "" else destinoTipo).toRequestBody("text/plain; charset=utf-8".toMediaTypeOrNull())
+                                val destinoUsuarioBody = (if (destinoTipo == "Personal") destinoUsuarioId else "").toRequestBody("text/plain".toMediaTypeOrNull())
                                 val placaBody = placa.trim().toRequestBody("text/plain".toMediaTypeOrNull())
                                 val discoBody = disco.trim().toRequestBody("text/plain".toMediaTypeOrNull())
                                 val kmBody = kilometraje.toRequestBody("text/plain".toMediaTypeOrNull())
@@ -108,7 +136,7 @@ fun InspeccionScreen(navController: NavController) {
                                     photoParts(context, listaFotos.mapIndexed { index, uri -> "foto_$index" to uri })
                                 }
 
-                                val response = RetrofitClient.instance.enviarInspeccion(userBody, usuarioIdBody, tipoBody, placaBody, discoBody, kmBody, obsBody, partesFotos)
+                                val response = RetrofitClient.instance.enviarInspeccion(userBody, usuarioIdBody, tipoBody, destinoTipoBody, destinoUsuarioBody, placaBody, discoBody, kmBody, obsBody, partesFotos)
                                 if(response.status == "success") {
                                     listaFotos.forEach { deleteCameraPhoto(context, it) }
                                     Toast.makeText(context, "$tipo de patrulla registrada", Toast.LENGTH_LONG).show()

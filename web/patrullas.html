@@ -55,6 +55,24 @@
                                 <div><span class="section-kicker">REGISTRO</span><h2 id="titulo-registro">Nueva inspección</h2><p>Completa los datos de recepción.</p></div>
                             </div>
                             <form id="formPatrulla">
+                                <div class="mb-3">
+                                    <label class="form-label" for="tipoInspeccion">Tipo de movimiento</label>
+                                    <select class="form-select" id="tipoInspeccion" name="tipo_inspeccion">
+                                        <option value="Recepción">Recepción</option>
+                                        <option value="Entrega">Entrega / devolución</option>
+                                        <option value="Traslado">Traslado (requiere aprobación)</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3" id="destinoPatrullaWrap" style="display:none">
+                                    <label class="form-label" for="destinoTipo">Destino</label>
+                                    <select class="form-select" id="destinoTipo" name="destino_tipo">
+                                        <option value="Consola">Consola</option>
+                                        <option value="Personal">Otro custodio</option>
+                                        <option value="Mantenimiento">Mantenimiento</option>
+                                    </select>
+                                    <label class="form-label mt-2" for="destinoUsuarioId">ID de usuario destino</label>
+                                    <input class="form-control" id="destinoUsuarioId" name="destino_usuario_id" type="number" min="1" placeholder="Solo si es otro custodio">
+                                </div>
                                 <div class="mb-3"><label class="form-label" for="placa">Placa *</label><input class="form-control" id="placa" name="placa" placeholder="Ej. GLT-2201" maxlength="20" required></div>
                                 <div class="mb-3"><label class="form-label" for="disco">Disco *</label><input class="form-control" id="disco" name="disco" placeholder="Ej. Patrulla 583" maxlength="50" required></div>
                                 <div class="mb-3"><label class="form-label" for="kilometraje">Kilometraje</label><div class="input-group"><input class="form-control" id="kilometraje" name="kilometraje" type="number" min="0" max="2147483647" step="1" inputmode="numeric" placeholder="Ej. 25400"><span class="input-group-text">km</span></div></div>
@@ -75,6 +93,16 @@
                             <div class="table-responsive"><table class="table table-hover align-middle patrullas-table"><thead><tr><th>Patrulla</th><th>Recepción</th><th>Responsable</th><th>Estado</th><th><span class="visually-hidden">Detalles</span></th></tr></thead><tbody id="tablaPatrullas"></tbody></table></div>
                         </section>
                     </div>
+
+                    <section class="card-panel mt-3" aria-labelledby="titulo-traslados">
+                        <div class="section-heading"><div><span class="section-kicker">APROBACIONES</span><h2 id="titulo-traslados">Traslados pendientes</h2></div></div>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead><tr><th>Patrulla</th><th>Desde</th><th>Destino</th><th>Estado</th><th>Acción</th></tr></thead>
+                                <tbody id="tablaTrasladosPendientes"></tbody>
+                            </table>
+                        </div>
+                    </section>
                 </div>
             </main>
         </div>

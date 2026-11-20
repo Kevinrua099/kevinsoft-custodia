@@ -140,6 +140,13 @@ private fun TarjetaPatrulla(inspeccion: InspeccionPatrulla) {
             Text(inspeccion.placa?.takeIf { it.isNotBlank() } ?: "Sin placa", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text("Disco: ${inspeccion.disco?.takeIf { it.isNotBlank() } ?: "No indicado"}")
             Text("${inspeccion.tipoInspeccion ?: "Recepción"}: ${fechaPatrulla(inspeccion.fechaRecepcion)}", style = MaterialTheme.typography.bodySmall)
+            if (inspeccion.tipoInspeccion == "Traslado") {
+                Text(
+                    "Traslado ${inspeccion.estadoMovimiento ?: "Pendiente"} · Destino: ${inspeccion.destinoTipo ?: "No indicado"}",
+                    color = if (inspeccion.estadoMovimiento == "Pendiente") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+            }
             Text(
                 if (observaciones.isEmpty()) "Sin observaciones" else "Con observaciones",
                 color = if (observaciones.isEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,

@@ -49,6 +49,10 @@ try {
                     'usuario_nombre' => $fila['usuario_nombre'],
                     'id_usuario' => $fila['id_usuario'],
                     'tipo_inspeccion' => $fila['tipo_inspeccion'],
+                    'destino_tipo' => $fila['destino_tipo'] ?? null,
+                    'id_usuario_destino' => $fila['id_usuario_destino'] ?? null,
+                    'estado_movimiento' => $fila['estado_movimiento'] ?? 'Completado',
+                    'aprobado_por' => $fila['aprobado_por'] ?? null,
                     'fotos' => [],
                 ];
             }
@@ -71,12 +75,77 @@ try {
         exit;
     }
 
+    $accion = trim($_POST['accion'] ?? '');
+    if ($accion === 'aprobar' || $accion === 'rechazar') {
+        $idInspeccion = filter_var($_POST['id_inspeccion'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $aprobador = trim($_POST['aprobador'] ?? 'Consola');
+        if (!$idInspeccion) {
+            echo json_encode(['status' => 'error', 'mensaje' => 'Movimiento no válido.']);
+            exit;
+        }
+        $consulta = $conexion->prepare("SELECT * FROM inspeccion_vehiculos WHERE id_inspeccion=? AND tipo_inspeccion='Traslado' AND estado_movimiento='Pendiente'");
+        $consulta->execute([$idInspeccion]);
+        $movimiento = $consulta->fetch(PDO::FETCH_ASSOC);
+        if (!$movimiento) {
+            echo json_encode(['status' => 'error', 'mensaje' => 'El traslado ya fue resuelto.']);
+            exit;
+        }
+        $conexion->beginTransaction();
+        $estado = $accion === 'aprobar' ? 'Aprobado' : 'Rechazado';
+        $actualizar = $conexion->prepare("UPDATE inspeccion_vehiculos SET estado_movimiento=?, aprobado_por=?, fecha_resolucion=NOW() WHERE id_inspeccion=?");
+        $actualizar->execute([$estado, $aprobador, $idInspeccion]);
+        if ($accion === 'aprobar') {
+            if ($movimiento['destino_tipo'] === 'Personal') {
+                $consultaUsuario = $conexion->prepare("SELECT nombres_completos FROM usuarios WHERE id_usuario=?");
+                $consultaUsuario->execute([$movimiento['id_usuario_destino']]);
+                $destino = $consultaUsuario->fetch(PDO::FETCH_ASSOC);
+                if ($destino) {
+                    $conexion->prepare("INSERT INTO inspeccion_vehiculos
+                        (id_usuario,usuario_nombre,placa,disco,kilometraje,observaciones_estado,tipo_inspeccion,destino_tipo,id_usuario_destino,estado_movimiento,aprobado_por,fecha_resolucion)
+                        VALUES (?,?,?,?,?,?,'Recepción','Personal',?, 'Completado',?,NOW())")
+                        ->execute([
+                            $movimiento['id_usuario_destino'],
+                            $destino['nombres_completos'],
+                            $movimiento['placa'],
+                            $movimiento['disco'],
+                            $movimiento['kilometraje'],
+                            'Recepción por aprobación de traslado.',
+                            $movimiento['id_usuario_destino'],
+                            $aprobador
+                        ]);
+                    $conexion->prepare("UPDATE vehiculos SET estado='En Ruta' WHERE placa=?")->execute([$movimiento['placa']]);
+                }
+            } elseif ($movimiento['destino_tipo'] === 'Consola') {
+                $conexion->prepare("UPDATE vehiculos SET estado='Disponible' WHERE placa=?")->execute([$movimiento['placa']]);
+            } elseif ($movimiento['destino_tipo'] === 'Mantenimiento') {
+                $conexion->prepare("UPDATE vehiculos SET estado='Mantenimiento' WHERE placa=?")->execute([$movimiento['placa']]);
+            }
+        }
+        $conexion->commit();
+        echo json_encode(['status' => 'success', 'mensaje' => $accion === 'aprobar' ? 'Traslado aprobado.' : 'Traslado rechazado.']);
+        exit;
+    }
+
     $usuario = trim($_POST['usuario_nombre'] ?? '') ?: 'Desconocido';
     $usuarioId = filter_var($_POST['usuario_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
     $tipo = trim($_POST['tipo_inspeccion'] ?? 'Recepción');
-    if (!in_array($tipo, ['Recepción', 'Entrega'], true) || ($tipo === 'Entrega' && !$usuarioId)) {
+    $destinoTipo = trim($_POST['destino_tipo'] ?? '');
+    $destinoUsuarioId = filter_var($_POST['destino_usuario_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    if (!in_array($tipo, ['Recepción', 'Entrega', 'Traslado'], true) || !$usuarioId) {
         echo json_encode(['status' => 'error', 'mensaje' => 'Selecciona un tipo de inspección y un usuario válidos.']);
         exit;
+    }
+    if (in_array($tipo, ['Entrega', 'Traslado'], true) && !in_array($destinoTipo, ['Personal','Consola','Mantenimiento'], true)) {
+        echo json_encode(['status' => 'error', 'mensaje' => 'Selecciona el destino de la patrulla.']);
+        exit;
+    }
+    if ($destinoTipo === 'Personal') {
+        $consultaDestino = $conexion->prepare("SELECT nombres_completos FROM usuarios WHERE id_usuario=? AND estado='Activo'");
+        $consultaDestino->execute([$destinoUsuarioId]);
+        if (!$consultaDestino->fetch(PDO::FETCH_ASSOC)) {
+            echo json_encode(['status' => 'error', 'mensaje' => 'Selecciona un custodio válido de destino.']);
+            exit;
+        }
     }
     if ($usuarioId) {
         $consultaUsuario = $conexion->prepare("SELECT nombres_completos, cia_empresa FROM usuarios WHERE id_usuario = ? AND estado = 'Activo'");
@@ -133,9 +202,31 @@ try {
         $vehiculo = $conexion->prepare("INSERT INTO vehiculos (placa, disco, cia_vehiculo) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE disco = VALUES(disco)");
         $vehiculo->execute([$placa, $disco, $datosUsuario['cia_empresa'] ?: 'PRINCIPAL']);
     }
-    $stmt = $conexion->prepare('INSERT INTO inspeccion_vehiculos (id_usuario, usuario_nombre, placa, disco, kilometraje, observaciones_estado, tipo_inspeccion) VALUES (?, ?, ?, ?, ?, ?, ?)');
-    $stmt->execute([$usuarioId ?: null, $usuario, $placa, $disco, $kilometraje, $observaciones, $tipo]);
+    $estadoMovimiento = $tipo === 'Traslado' ? 'Pendiente' : 'Completado';
+    $stmt = $conexion->prepare('INSERT INTO inspeccion_vehiculos
+        (id_usuario, usuario_nombre, placa, disco, kilometraje, observaciones_estado, tipo_inspeccion,
+         destino_tipo, id_usuario_destino, estado_movimiento)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+    $stmt->execute([
+        $usuarioId ?: null,
+        $usuario,
+        $placa,
+        $disco,
+        $kilometraje,
+        $observaciones,
+        $tipo,
+        in_array($tipo, ['Entrega','Traslado'], true) ? $destinoTipo : null,
+        $destinoTipo === 'Personal' ? $destinoUsuarioId : null,
+        $estadoMovimiento
+    ]);
     $idInspeccion = $conexion->lastInsertId();
+    if ($tipo === 'Entrega') {
+        if ($destinoTipo === 'Consola') {
+            $conexion->prepare("UPDATE vehiculos SET estado='Disponible' WHERE placa=?")->execute([$placa]);
+        } elseif ($destinoTipo === 'Mantenimiento') {
+            $conexion->prepare("UPDATE vehiculos SET estado='Mantenimiento' WHERE placa=?")->execute([$placa]);
+        }
+    }
     $stmtFoto = $conexion->prepare('INSERT INTO inspeccion_fotos (id_inspeccion, ruta_foto) VALUES (?, NULL)');
     $stmtArchivo = $conexion->prepare('INSERT INTO inspeccion_fotos_archivo (id_foto, tipo_mime, contenido) VALUES (?, ?, ?)');
     foreach ($archivos as $archivo) {
