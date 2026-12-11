@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import com.example.custodia_app.network.RetrofitClient
+import com.example.custodia_app.network.VehiculoCatalogo
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -34,6 +35,18 @@ fun InspeccionScreen(navController: NavController) {
     var tipo by rememberSaveable { mutableStateOf("Recepción") }
     var destinoTipo by rememberSaveable { mutableStateOf("Consola") }
     var destinoUsuarioId by rememberSaveable { mutableStateOf("") }
+
+    var catalogoVehiculos by remember { mutableStateOf<List<VehiculoCatalogo>>(emptyList()) }
+    fun normalizarClave(s: String) = s.uppercase().replace(Regex("[^A-Z0-9]"), "")
+
+    LaunchedEffect(Unit) {
+        try {
+            val res = RetrofitClient.instance.listarInspecciones()
+            if (res.status == "success" && res.vehiculos != null) {
+                catalogoVehiculos = res.vehiculos
+            }
+        } catch (_: Exception) { }
+    }
 
     var listaFotos by rememberSaveable { mutableStateOf(listOf<String>()) }
     val tomarFoto = rememberCameraCapture { uri -> listaFotos = listaFotos + uri }
@@ -80,8 +93,45 @@ fun InspeccionScreen(navController: NavController) {
                     }
                 }
                 Text("Ingresa los datos y adjunta fotos del estado de la patrulla.", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp, bottom = 20.dp))
-                OutlinedTextField(value = disco, onValueChange = { if (it.length <= 50) disco = it }, label = { Text("Disco *") }, placeholder = { Text("Ej: Patrulla 583") }, singleLine = true, enabled = !isLoading, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp))
-                OutlinedTextField(value = placa, onValueChange = { if (it.length <= 20) placa = it }, label = { Text("Placa *") }, placeholder = { Text("Ej: GLT-2201") }, singleLine = true, enabled = !isLoading, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp))
+                OutlinedTextField(
+                    value = disco,
+                    onValueChange = { valor ->
+                        if (valor.length <= 50) {
+                            disco = valor
+                            val clave = normalizarClave(valor)
+                            if (clave.isNotEmpty()) {
+                                catalogoVehiculos.find { normalizarClave(it.disco.orEmpty()) == clave }?.let { v ->
+                                    if (!v.placa.isNullOrBlank()) placa = v.placa
+                                }
+                            }
+                        }
+                    },
+                    label = { Text("Disco *") },
+                    placeholder = { Text("Ej: 592") },
+                    singleLine = true,
+                    enabled = !isLoading,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+                )
+                OutlinedTextField(
+                    value = placa,
+                    onValueChange = { valor ->
+                        if (valor.length <= 20) {
+                            placa = valor
+                            val clave = normalizarClave(valor)
+                            if (clave.length >= 6) {
+                                catalogoVehiculos.find { normalizarClave(it.placa.orEmpty()) == clave }?.let { v ->
+                                    if (!v.placa.isNullOrBlank()) placa = v.placa
+                                    if (!v.disco.isNullOrBlank() && v.disco != "S/N") disco = v.disco
+                                }
+                            }
+                        }
+                    },
+                    label = { Text("Placa *") },
+                    placeholder = { Text("Ej: PFP-3102") },
+                    singleLine = true,
+                    enabled = !isLoading,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+                )
                 OutlinedTextField(value = kilometraje, onValueChange = { if (it.length <= 10 && it.all(Char::isDigit)) kilometraje = it }, label = { Text("Kilometraje (opcional)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, enabled = !isLoading, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp))
                 OutlinedTextField(value = observaciones, onValueChange = { observaciones = it }, label = { Text("Novedades del vehículo") }, placeholder = { Text("Rayones, llantas u otras novedades") }, enabled = !isLoading, modifier = Modifier.fillMaxWidth().height(120.dp), maxLines = 4)
 

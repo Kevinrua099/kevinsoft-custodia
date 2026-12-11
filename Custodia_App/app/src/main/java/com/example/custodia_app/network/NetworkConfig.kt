@@ -51,10 +51,15 @@ data class InspeccionPatrulla(
     @SerializedName("aprobado_por") val aprobadoPor: String? = null,
     val fotos: List<FotoPatrulla>? = null
 )
+data class VehiculoCatalogo(
+    val placa: String? = null,
+    val disco: String? = null
+)
 data class PatrullasResponse(
     val status: String,
     val mensaje: String? = null,
-    val data: List<InspeccionPatrulla>? = null
+    val data: List<InspeccionPatrulla>? = null,
+    val vehiculos: List<VehiculoCatalogo>? = null
 )
 
 fun urlFotoPatrulla(foto: FotoPatrulla): String? {
