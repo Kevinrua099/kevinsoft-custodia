@@ -15,7 +15,9 @@ android {
         versionName = "1.0"
 
         // URL DIRECTA DE RENDER (Simplificada para evitar errores de sincronización de Gradle)
-        buildConfigField("String", "API_BASE_URL", "\"https://kevinsoft-custodia.onrender.com/api/\"")
+        val apiBaseUrl = (project.findProperty("custodiaApiBaseUrl") as String?)
+            ?: "https://kevinsoft-custodia.onrender.com/api/"
+        buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
