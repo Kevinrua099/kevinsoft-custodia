@@ -222,3 +222,41 @@ async function guardarPatrulla(event) {
         boton.textContent = 'Guardar inspección';
     }
 }
+
+// Autocompletado Placa <-> Disco y normalización en tiempo real
+(function initAutocompletarPatrullas() {
+    let catalogoVehiculos = [];
+    const norm = (s) => (s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+    fetch('../api/patrullas.php')
+        .then(r => r.json())
+        .then(res => { if (Array.isArray(res.vehiculos)) catalogoVehiculos = res.vehiculos; })
+        .catch(() => {});
+
+    const inputPlaca = document.getElementById('placa');
+    const inputDisco = document.getElementById('disco');
+    if (!inputPlaca || !inputDisco) return;
+
+    inputPlaca.addEventListener('blur', () => {
+        const limpia = norm(inputPlaca.value);
+        const match = catalogoVehiculos.find(v => norm(v.placa) === limpia);
+        if (match) {
+            inputPlaca.value = match.placa;
+            if (!inputDisco.value.trim() && match.disco && match.disco !== 'S/N') {
+                inputDisco.value = match.disco;
+            }
+        } else if (/^[A-Z]{3}\d{3,4}$/.test(limpia)) {
+            inputPlaca.value = limpia.slice(0, 3) + '-' + limpia.slice(3);
+        }
+    });
+
+    inputDisco.addEventListener('blur', () => {
+        const discoBuscado = norm(inputDisco.value);
+        if (!discoBuscado) return;
+        const match = catalogoVehiculos.find(v => norm(v.disco) === discoBuscado);
+        if (match && !inputPlaca.value.trim()) {
+            inputPlaca.value = match.placa;
+            inputDisco.value = match.disco;
+        }
+    });
+})();

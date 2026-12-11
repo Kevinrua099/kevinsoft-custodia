@@ -2,6 +2,14 @@
 header('Content-Type: application/json; charset=utf-8');
 require_once __DIR__ . '/conexion.php';
 
+function normalizarPlaca(string $placa): string {
+    $limpia = preg_replace('/[^A-Z0-9]/', '', strtoupper(trim($placa)));
+    if (preg_match('/^([A-Z]{3})(\d{3,4})$/', $limpia, $m)) {
+        return $m[1] . '-' . $m[2];
+    }
+    return $limpia;
+}
+
 try {
     $conexion = conectarBD();
     $metodo = $_SERVER['REQUEST_METHOD'];
@@ -64,7 +72,8 @@ try {
                 ];
             }
         }
-        echo json_encode(['status' => 'success', 'data' => array_values($inspecciones)]);
+        $vehiculos = $conexion->query("SELECT placa, disco FROM vehiculos ORDER BY placa ASC")->fetchAll(PDO::FETCH_ASSOC);
+        echo json_encode(['status' => 'success', 'data' => array_values($inspecciones), 'vehiculos' => $vehiculos]);
         exit;
     }
 
@@ -157,7 +166,7 @@ try {
         }
         $usuario = $datosUsuario['nombres_completos'];
     }
-    $placa = strtoupper(trim($_POST['placa'] ?? ''));
+    $placa = normalizarPlaca($_POST['placa'] ?? '');
     $disco = strtoupper(trim($_POST['disco'] ?? ''));
     $kmTexto = trim($_POST['kilometraje'] ?? '');
     $observaciones = trim($_POST['observaciones'] ?? '');
