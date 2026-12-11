@@ -176,3 +176,67 @@ body {
 /* Ajuste responsive general para móviles */
 html, body { max-width: 100%; overflow-x: hidden; }
 .main-content, .card-panel, .table-responsive { max-width: 100%; min-width: 0; }
+
+/* === Adaptación automática PC vs Celular === */
+html, body {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
+}
+.container-fluid, .row, .row > *, .main-content, .card-panel, .table-panel, .table-responsive, section {
+    max-width: 100%;
+    min-width: 0;
+}
+.mobile-nav-bar { display: none; }
+
+@media (max-width: 767.98px) {
+    .mobile-nav-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: #0f172a;
+        color: #fff;
+        padding: 12px 16px;
+        width: 100%;
+    }
+    .mobile-nav-brand {
+        color: #fbbf24;
+        font-weight: 800;
+        letter-spacing: 1px;
+        margin: 0;
+        font-size: 1.05rem;
+    }
+    .mobile-nav-toggle {
+        background: rgba(255,255,255,0.12);
+        color: #fff;
+        border: 1px solid rgba(255,255,255,0.25);
+        border-radius: 8px;
+        padding: 6px 12px;
+        font-weight: 600;
+        font-size: 0.9rem;
+    }
+    .sidebar {
+        display: none;
+        position: relative;
+        width: 100% !important;
+        max-width: 100% !important;
+        height: auto;
+        padding: 10px 0 12px;
+    }
+    .sidebar.mobile-open { display: block; }
+    .main-content {
+        margin-left: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+    .table-responsive {
+        display: block;
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+    .table th, .table td {
+        padding: 10px 8px;
+        font-size: 0.84rem;
+    }
+}

@@ -54,3 +54,20 @@ section[aria-labelledby="titulo-traslados"] {
     section[aria-labelledby="titulo-traslados"] { padding: 18px; }
     section[aria-labelledby="titulo-traslados"] table { min-width: 480px; }
 }
+
+/* Evita que las tablas estiren el ancho en celular */
+@media (max-width: 767.98px) {
+    .patrullas-content { width: 100%; max-width: 100%; padding: 12px; box-sizing: border-box; }
+    .patrullas-layout { display: flex; flex-direction: column; gap: 16px; width: 100%; }
+    .patrullas-table, section[aria-labelledby="titulo-traslados"] table {
+        min-width: 0 !important;
+        width: 100% !important;
+    }
+    .registro-panel, .historial-panel, section[aria-labelledby="titulo-traslados"] {
+        padding: 14px !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box;
+    }
+    .search-row input { max-width: 100%; width: 100%; }
+}
