@@ -20,6 +20,18 @@ data class LoginUsuario(val nombres: String, val id: Int? = null)
 data class LoginResponse(val status: String, val mensaje: String, val usuario: LoginUsuario? = null)
 data class ApiResponse(val status: String, val mensaje: String)
 data class PatrullaRecibida(val placa: String? = null, val disco: String? = null)
+data class ArmaCargo(
+    val serie: String? = null,
+    @SerializedName("tipo_arma") val tipoArma: String? = null,
+    val marca: String? = null,
+    val calibre: String? = null
+)
+data class MiCargoResponse(
+    val status: String,
+    val mensaje: String? = null,
+    val patrulla: PatrullaRecibida? = null,
+    val armas: List<ArmaCargo>? = null
+)
 data class Ruta(
     @SerializedName("numero_registro") val numero: String,
     @SerializedName("fecha_emision") val fecha: String? = null,
@@ -106,6 +118,9 @@ interface ApiService {
 
     @GET("historial_app.php")
     suspend fun listarRutas(@Query("usuario") usuarioId: Int): RutasResponse
+
+    @GET("mi_cargo.php")
+    suspend fun miCargo(@Query("usuario") usuarioId: Int): MiCargoResponse
 }
 
 object RetrofitClient {
